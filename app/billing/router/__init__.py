@@ -1,8 +1,9 @@
 """HTTP routes for billing.
 
 What goes here:
-- List plans, start a checkout and read the current subscription.
-- Payment provider webhooks.
+- plans.py: the plans on sale and the account's current plan.
+- credits.py: the agent's credit balance, its movements and the packs on sale.
+- Later: starting a checkout and the payment provider's webhooks (the gateway is not chosen yet).
 
 Rules:
 - Receive the request, validate it with schemas/ and call service/. Nothing else.
@@ -15,4 +16,8 @@ included below with `router.include_router(...)`. `app/health/router/` is an exa
 
 from fastapi import APIRouter
 
+from app.billing.router import credits, plans
+
 router = APIRouter(prefix="/billing", tags=["billing"])
+router.include_router(plans.router)
+router.include_router(credits.router)

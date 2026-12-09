@@ -40,7 +40,7 @@ El código se ordena por tema del negocio, no por tipo de archivo. Cada tema es 
 | `auth/` | Inicio de sesión (enlace por correo y Google) y sesión con cookie; la primera vez crea la cuenta. Expone `get_current_user` para que los demás módulos sepan quién llama. El agente valida la sesión que emite este módulo. | VEC-4, VEC-40 |
 | `documents/` | La ficha de cada documento y sus permisos: crear, abrir, guardar sin perder ni pisar cambios, versiones, carpetas, papelera y compartir. | VEC-29, 31, 42, 43 |
 | `storage/` | Los bytes: cliente S3, URLs firmadas, validación de lo subido y cuotas de espacio. Es el único módulo que habla con S3. | VEC-29, 31, 42 |
-| `billing/` | Planes, pagos, suscripciones y créditos que reserva el agente. Llega después del lanzamiento. | VEC-33, VEC-47 |
+| `billing/` | Planes, pagos, suscripciones y créditos que reserva el agente. Hoy el editor lee planes, plan actual, saldo, movimientos y paquetes (ver «Cobro: lo que lee el editor»); el cobro con pasarela llega después del lanzamiento. | VEC-33, VEC-47 |
 | `agent/` | Solo las tablas del esquema `agent`. Las escribe el servicio del agente (TypeScript); aquí se definen para que Alembic siga siendo el único que migra. Sin rutas ni lógica. | VEC-41 |
 | `jobs/` | Cola de mantenimiento en PostgreSQL. Un proceso separado de la misma aplicación reclama trabajos y llama a los servicios que poseen los datos. | VEC-36 |
 
@@ -216,6 +216,23 @@ o, si está en otro subdominio, `SESSION_COOKIE_DOMAIN` debe ser el dominio padr
 **Para los demás módulos.** Una ruta que necesita sesión declara `Depends(get_current_user)`
 (`from app.auth.service import get_current_user`). Devuelve el usuario y su cuenta, y deja la sesión de la
 base actuando por esa cuenta (`set_current_account`), así la seguridad por fila filtra todo lo demás.
+
+## Cobro: lo que lee el editor (VEC-33)
+
+Rutas de solo lectura bajo `/api/v1/billing`, todas con sesión. La cuenta sale de la sesión y la seguridad
+por fila limita cada consulta a sus propias filas.
+
+| Ruta | Qué devuelve |
+|---|---|
+| `GET /plans` | Los planes activos con la versión de sus límites vigente hoy. Una versión que entra en vigor más adelante no se muestra todavía; un plan sin versión vigente no se vende. |
+| `GET /subscription` | El plan que da los límites ahora: activo o de prueba dentro de su periodo, o con el pago atrasado mientras dure `grace_until`. Sin ninguno, `plan_id` es nulo y los límites son los gratuitos. Con dos vigentes, gana el de más versiones, como en `version_limit`. |
+| `GET /credits` | Saldo, reservado y disponible (saldo menos reservado). Una cuenta sin créditos tiene cero. |
+| `GET /credits/movements` | Los movimientos del saldo, del más nuevo al más viejo, por páginas con `cursor`. Un movimiento nuevo no corre las páginas ya pedidas. No muestra la referencia interna. |
+| `GET /credit-packs` | Los paquetes en venta, del más chico al más grande, sin los identificadores de la pasarela. |
+
+Los saldos no se escriben desde estas rutas: el agente reserva y cobra con `billing.reserve_credits` y
+`billing.settle_credits`, y la plataforma suma compras o regalos con `billing.apply_credit_movement`
+(VEC-47). Falta elegir la pasarela (VEC-40) para iniciar compras y recibir sus avisos firmados.
 
 ## Referencias
 

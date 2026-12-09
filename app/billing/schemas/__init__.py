@@ -2,7 +2,31 @@
 
 What goes here: plans, checkout, subscription and webhook payloads.
 
-How to split: one file per topic (e.g. `document.py`) in this folder,
-imported here so other code keeps importing from `app.billing.schemas`.
-`app/auth/models/` is an example.
+One file per topic:
+- plan_limits.py: the entitlement contract stored with each plan version.
+- plans.py: plans on sale and the account's current plan.
+- credits.py: the agent's credit balance, its movements and the packs on sale.
 """
+
+from app.billing.schemas.credits import (
+    MOVEMENTS_CURSOR_MAX_LENGTH,
+    MOVEMENTS_PAGE_MAX_SIZE,
+    CreditBalanceResponse,
+    CreditMovementPage,
+    CreditMovementResponse,
+    CreditPackResponse,
+)
+from app.billing.schemas.plan_limits import PlanLimits
+from app.billing.schemas.plans import CurrentPlanResponse, PlanResponse
+
+__all__ = [
+    "MOVEMENTS_CURSOR_MAX_LENGTH",
+    "MOVEMENTS_PAGE_MAX_SIZE",
+    "CreditBalanceResponse",
+    "CreditMovementPage",
+    "CreditMovementResponse",
+    "CreditPackResponse",
+    "CurrentPlanResponse",
+    "PlanLimits",
+    "PlanResponse",
+]
