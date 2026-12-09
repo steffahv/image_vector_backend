@@ -1,6 +1,6 @@
 """Answer for routes whose contract is published but whose logic is not written yet.
 
-The documents and storage routes (VEC-31, VEC-42, VEC-43) are published first, so the editor
+The documents and storage routes were published first (VEC-31), so the editor
 can be built against Swagger in parallel. Each route stops using this once it is implemented;
 delete this file when nothing imports it.
 """

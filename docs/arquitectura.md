@@ -153,6 +153,35 @@ revisión que el editor tiene en pantalla: si otra se guardó mientras tanto, **
 Guardar y restaurar publican con la misma función (`documents/service/revisions.py`), con el mismo orden de
 bloqueo: cupo, documento, archivos.
 
+## Biblioteca: carpetas, versiones, papelera y compartir (VEC-43)
+
+Todo vive en `documents/service/`, un archivo por tema:
+
+- **`workspaces.py`**: el espacio personal de la cuenta. Nadie lo crea al iniciar sesión, así que lo crea el
+  primer documento o carpeta, con su cupo. El tamaño del cupo es fijo hasta que los planes definan límites
+  reales (VEC-40).
+- **`library.py`**: listar (lo último cambiado primero, por páginas con cursor; sin `status` muestra borradores
+  y activos), buscar por nombre, crear, renombrar, mover, duplicar, mandar a la papelera y sacar de ella.
+  Duplicar crea la revisión 1 del nuevo documento con **los mismos archivos**: no ocupa más espacio hasta que
+  uno de los dos se vuelva a guardar. Papelera y restaurar se pueden repetir sin daño; al restaurar, el
+  documento vuelve a ser borrador si nunca se guardó.
+- **`folders.py`**: carpetas dentro de carpetas. Mover una carpeta dentro de sí misma o de una subcarpeta da
+  409; los movimientos de un mismo espacio se hacen de a uno (bloqueo de la fila del espacio), para que dos a
+  la vez no armen un ciclo. Solo se borra una carpeta vacía, y lo que está en la papelera cuenta.
+- **`versions.py`**: el editor pide `automatic` mientras se edita y `manual` cuando la persona lo pide. Se
+  guarda como mucho una automática cada 10 minutos, y ninguna si esa revisión ya tiene versión: se responde la
+  que ya existe. `pre_agent` y `restore` no los pide el editor (422). Pasado el límite del plan
+  (`billing.service.version_limit`) se borran las más viejas, salvo las protegidas; el trabajo diario
+  `prune_versions` hace lo mismo para todo el espacio.
+- **`share_links.py`**: el enlace lleva un token al azar; se guarda solo su hash. Se lee sin cuenta (ver
+  [base-de-datos.md](base-de-datos.md#enlaces-compartidos)). Desactivado, vencido, desconocido o con el
+  documento en la papelera: todos responden 404.
+- **`trash.py`**: el trabajo diario `purge_trash` borra lo que lleva más de 30 días en la papelera, con sus
+  enlaces, versiones, revisiones, imágenes y guardados. Los archivos que ya no usa ninguna revisión se los pasa a
+  storage, que los borra después con su propia espera. Un documento al que apuntan registros del agente (y, a
+  través de ellos, de cobro) **no se borra**: la base lo impide para no perder ese historial, y queda en la
+  papelera.
+
 ## Inicio de sesión y sesiones (VEC-4)
 
 Dos formas de entrar, las dos sin contraseña. La primera vez se crean el usuario (`auth.users`) y su cuenta

@@ -10,7 +10,6 @@ from sqlalchemy.orm import Session
 
 from app.auth.service import CurrentUser, get_current_user
 from app.core.db import get_db
-from app.core.not_implemented import NOT_IMPLEMENTED_RESPONSE
 from app.storage.service import ObjectStore, StorageUnavailable, get_object_store
 
 SignedIn = Annotated[CurrentUser, Depends(get_current_user)]
@@ -25,7 +24,6 @@ STORAGE_UNAVAILABLE: Responses = {
     status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "File storage is not available."}
 }
 MINE = NOT_SIGNED_IN | NOT_FOUND
-OWN = MINE | NOT_IMPLEMENTED_RESPONSE
 
 
 def object_store() -> ObjectStore:
