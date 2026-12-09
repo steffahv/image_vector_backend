@@ -1,7 +1,8 @@
 """Published contracts of the documents and storage routes (VEC-31, VEC-42, VEC-43).
 
 Routes answer 501 until their logic is written; implemented ones have their own tests
-(tests/test_document_saves.py and tests/test_document_open.py). These tests pin what the editor
+(tests/test_document_saves.py, tests/test_document_open.py and
+tests/test_document_library.py). These tests pin what the editor
 builds against: every route is in Swagger, needs a session (except reading a shared document),
 accepts a valid body and refuses input past its limits.
 """
@@ -47,6 +48,12 @@ SAVE_BODY: dict[str, Any] = {
 
 # (method, path, body) of every signed-in route, with a valid body.
 SIGNED_IN_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
+    ("GET", "/api/v1/storage/quota", None),
+]
+# Implemented: tested with a database in tests/test_document_saves.py,
+# tests/test_document_open.py, tests/test_document_library.py and
+# tests/test_document_versions.py and tests/test_document_sharing.py.
+IMPLEMENTED_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/api/v1/documents", None),
     ("POST", "/api/v1/documents", DOCUMENT_BODY),
     ("GET", DOC, None),
@@ -54,25 +61,20 @@ SIGNED_IN_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", f"{DOC}/duplicate", {}),
     ("POST", f"{DOC}/trash", None),
     ("POST", f"{DOC}/restore", None),
-    ("GET", f"{DOC}/versions", None),
-    ("POST", f"{DOC}/versions", {"source": "manual", "label": "Before the client call"}),
     ("GET", "/api/v1/folders", None),
     ("POST", "/api/v1/folders", {"name": "Clients"}),
     ("PATCH", f"/api/v1/folders/{uuid.uuid4()}", {"name": "Old clients"}),
     ("DELETE", f"/api/v1/folders/{uuid.uuid4()}", None),
-    ("POST", f"{DOC}/share-links", {"allows_download": False}),
-    ("GET", f"{DOC}/share-links", None),
-    ("DELETE", f"{DOC}/share-links/{uuid.uuid4()}", None),
-    ("GET", "/api/v1/storage/quota", None),
-]
-# Implemented: tested with a database in tests/test_document_saves.py and
-# tests/test_document_open.py.
-IMPLEMENTED_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", f"{DOC}/saves", SAVE_BODY),
     ("GET", f"{DOC}/saves/{uuid.uuid4()}", None),
     ("POST", f"{DOC}/saves/{uuid.uuid4()}/commit", None),
     ("GET", f"{DOC}/content", None),
     ("POST", f"{DOC}/versions/{uuid.uuid4()}/restore", {"base_revision": 3}),
+    ("POST", f"{DOC}/share-links", {"allows_download": False}),
+    ("GET", f"{DOC}/share-links", None),
+    ("DELETE", f"{DOC}/share-links/{uuid.uuid4()}", None),
+    ("GET", f"{DOC}/versions", None),
+    ("POST", f"{DOC}/versions", {"source": "manual", "label": "Before the client call"}),
 ]
 
 
@@ -126,7 +128,12 @@ def test_every_route_accepts_a_valid_request(
 
 
 def test_a_shared_document_is_read_without_a_session(client: TestClient) -> None:
-    assert client.get("/api/v1/shared/some-token").status_code == 501
+    # 404, not 401: the route asks for no session (an unknown token is simply not found).
+    app.dependency_overrides[object_store] = MemoryObjectStore
+    try:
+        assert client.get("/api/v1/shared/some-token").status_code == 404
+    finally:
+        app.dependency_overrides.clear()
 
 
 @pytest.mark.parametrize(

@@ -15,10 +15,12 @@ One file per use case, imported here so other code imports from `app.storage.ser
 - objects.py: turning a checked upload into a stored file, reusing images, locking files.
 - downloads.py: signed downloads of stored files (opening a document, VEC-42).
 - maintenance.py: the cleanup the jobs queue runs (VEC-36).
+- forget.py: saves and files a document deleted for good leaves behind (VEC-43).
 """
 
 from app.storage.service.downloads import SignedDownload, sign_downloads
 from app.storage.service.file_checks import ExpectedFile, FileRejected
+from app.storage.service.forget import delete_document_saves, mark_unreferenced
 from app.storage.service.maintenance import (
     delete_unused_objects,
     expire_uploads_and_reservations,
@@ -57,6 +59,8 @@ from app.storage.service.saves import (
 )
 
 __all__ = [
+    "delete_document_saves",
+    "mark_unreferenced",
     "MAX_SIGNED_URL_TTL",
     "ExpectedFile",
     "FileRejected",

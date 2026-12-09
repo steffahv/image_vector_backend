@@ -34,22 +34,31 @@ def open_document(
     if revision is None:
         return empty
 
+    return empty.model_copy(update=signed_revision(db, store, workspace_id, document_id, revision))
+
+
+def signed_revision(
+    db: Session,
+    store: storage.ObjectStore,
+    workspace_id: uuid.UUID,
+    document_id: uuid.UUID,
+    revision: int,
+) -> dict[str, object]:
+    """`document`, `thumbnail` and `images` of a revision, each with its signed URL."""
     files = revision_files(db, workspace_id, document_id, revision)
     signed = storage.sign_downloads(db, store, workspace_id, files.object_ids)
     document = signed[files.json_object_id]
     thumbnail = None if files.thumbnail_object_id is None else signed[files.thumbnail_object_id]
-    return empty.model_copy(
-        update={
-            "document": DocumentJson(
-                **_file(document), gzip=document.gzip, format_version=files.format_version
-            ),
-            "thumbnail": None if thumbnail is None else SignedFile(**_file(thumbnail)),
-            "images": [
-                RevisionImage(**_file(signed[object_id]), editor_hash=editor_hash)
-                for editor_hash, object_id in files.images.items()
-            ],
-        }
-    )
+    return {
+        "document": DocumentJson(
+            **_file(document), gzip=document.gzip, format_version=files.format_version
+        ),
+        "thumbnail": None if thumbnail is None else SignedFile(**_file(thumbnail)),
+        "images": [
+            RevisionImage(**_file(signed[object_id]), editor_hash=editor_hash)
+            for editor_hash, object_id in files.images.items()
+        ],
+    }
 
 
 def _file(download: storage.SignedDownload) -> dict[str, object]:
