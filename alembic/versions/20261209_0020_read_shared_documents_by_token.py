@@ -9,8 +9,8 @@ workspace, and never a write.
 - platform.current_share_token_hash(): the hash set for the request, NULL when none (fail closed).
 - platform.shared_document_id(): the document of an active, unexpired link with that hash.
 
-Only the platform role gets the policies and the functions; the agent and the worker never read
-shared documents.
+Only the platform role gets the policies and the functions. The agent does not; the worker
+inherits them through the platform role but never sets a token, so they show it nothing.
 
 Revision ID: 0020
 Revises: 0019

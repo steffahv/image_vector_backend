@@ -521,7 +521,8 @@ Quien abre un enlace compartido no tiene cuenta, así que `account_isolation` no
 - `platform.shared_document_id()` da el documento de un enlace **activo y sin vencer** con ese hash.
 - Las políticas `shared_link_read` (`FOR SELECT TO vectoredit_platform`) muestran solo ese enlace, su documento
   (si no está en la papelera), sus revisiones e imágenes, y los archivos que esas usan. Nada más del espacio y
-  nunca una escritura. El agente y el worker no las tienen.
+  nunca una escritura. El agente no las tiene; el worker las hereda por el rol de la plataforma, pero nunca
+  fija un token, así que no le muestran nada.
 
 Se prueba en `tests/test_document_sharing.py`: con el token se ve un solo documento y sus tres archivos, una
 escritura cambia cero filas, y sin token no se ve nada.

@@ -186,18 +186,23 @@ def test_real_worker_process_executes_in_the_jobs_account(monkeypatch: pytest.Mo
             assert db.scalars(select(Document.id)).all() == [document_ids[0]]
 
         monkeypatch.setattr("app.jobs.service.generate_export", generate_export, raising=False)
-        # The export job, plus each scheduled cleanup of storage once per workspace.
+        # The export job, plus each scheduled cleanup of storage and documents once per workspace.
         storage_jobs = (
             "expire_uploads_and_reservations",
             "delete_unused_objects",
             "reconcile_storage_quotas",
+            "purge_trash",
+            "prune_versions",
         )
         expected_runs = 3 + len(storage_jobs) * len(workspace_ids)
-        assert run_cycle(sessions, installed_handlers(), schedule=True) == expected_runs
-        assert run_cycle(sessions, installed_handlers()) == 0
+        # The worker claims at most a batch per cycle: run cycles until the queue is empty.
+        processed = run_cycle(sessions, installed_handlers(), schedule=True)
+        while more := run_cycle(sessions, installed_handlers()):
+            processed += more
+        assert processed == expected_runs
         with Session(engine) as observer:
             assert observer.get_one(Job, job_id).status == JobStatus.COMPLETED
-            # They ran with the worker's real login: its privileges on storage are enough.
+            # They ran with the worker's real login: its privileges are enough for each cleanup.
             storage_statuses = observer.scalars(
                 select(Job.status).where(
                     Job.type.in_(storage_jobs), Job.workspace_id.in_(workspace_ids)
