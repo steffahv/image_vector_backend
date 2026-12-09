@@ -56,6 +56,10 @@ Si una tabla tuya apunta a una de estas, usa estos nombres. **Todas existen:**
   `storage.workspace_quotas` y `storage.byte_reservations`.
 - Migración `0018` (VEC-31): `storage.saves.manifest` (JSONB), lo que el editor declaró de cada archivo del
   guardado. Al confirmar se compara con los bytes subidos y de ahí sale el mapa de imágenes de la revisión.
+- Migración `0019` (VEC-43): un documento sin revisiones puede estar en la papelera, no solo en borrador
+  (`ck_documents_current_revision_required`). Así un borrador vacío se tira y se recupera como cualquier otro.
+- Migración `0020` (VEC-43): las políticas `shared_link_read` para leer un documento compartido sin cuenta (ver
+  [Enlaces compartidos](#enlaces-compartidos)).
 
 Con eso están las 17 tablas de VEC-29.
 
@@ -473,6 +477,7 @@ Las tablas de `auth` no tienen RLS: se consultan antes de saber qué cuenta es (
 | `billing.subscriptions`, `credit_balances`, `credit_movements`, `credit_reservations` | las filas de su cuenta | `0015` |
 | `operations.jobs` | los trabajos de sus espacios. El worker también ve los trabajos globales | `0016` |
 | `operations.exports` | sus exportaciones en sus espacios | `0017` |
+| `platform.share_links`, `documents`, `document_revisions`, `revision_images` y `storage.objects` | además, solo lectura y solo el rol de la plataforma: lo de un enlace compartido activo cuyo token trae la petición | `0020` |
 
 Los catálogos `billing.plans`, `billing.plan_entitlements`, `billing.credit_packs` y `agent.rates`
 son globales, igual que `operations.backup_runs`. `billing.gateway_events` también es global
@@ -505,15 +510,27 @@ Las tablas del agente que siguen a su padre o a la cuenta (`messages`, `pending_
 `period_quotas`, `reservations`) y `operations.object_copies` se prueban en `tests/test_agent_security.py`,
 con una tabla de qué rol puede leer, insertar, cambiar y borrar cada una (`READERS`, `INSERTERS`, ...).
 
-Lo que RLS deja afuera **a propósito**, y que necesitará su propio camino cuando llegue. Una función
-`SECURITY DEFINER` sola no alcanza, porque con `FORCE` las políticas también filtran al migrador (ver
-[Funciones](#funciones)). Hará falta una política o un rol pensados para ese caso, y se decide en su tarea:
+### Enlaces compartidos
 
-- **Abrir un enlace compartido** sin sesión: quien lo abre no tiene cuenta, así que no ve `platform.share_links`
-  ni el documento. Lo que se agregue tiene que buscar el enlace por el hash del token y devolver solo lo que el
-  enlace permite.
-- **Tareas de limpieza** que recorren todas las cuentas. El worker enumera los espacios y fija la
-  cuenta al ejecutar el trabajo de cada espacio.
+Quien abre un enlace compartido no tiene cuenta, así que `account_isolation` no le muestra nada. Una función
+`SECURITY DEFINER` sola no alcanza, porque con `FORCE` las políticas también filtran al migrador (ver
+[Funciones](#funciones)). Por eso la migración `0020` agrega políticas pensadas para ese caso:
+
+- La plataforma pone el SHA-256 del token en `app.share_token_hash` solo durante esa petición
+  (`app/documents/service/share_links.py`). `platform.current_share_token_hash()` lo lee (NULL si no hay).
+- `platform.shared_document_id()` da el documento de un enlace **activo y sin vencer** con ese hash.
+- Las políticas `shared_link_read` (`FOR SELECT TO vectoredit_platform`) muestran solo ese enlace, su documento
+  (si no está en la papelera), sus revisiones e imágenes, y los archivos que esas usan. Nada más del espacio y
+  nunca una escritura. El agente no las tiene; el worker las hereda por el rol de la plataforma, pero nunca
+  fija un token, así que no le muestran nada.
+
+Se prueba en `tests/test_document_sharing.py`: con el token se ve un solo documento y sus tres archivos, una
+escritura cambia cero filas, y sin token no se ve nada.
+
+### Tareas de limpieza
+
+Recorren todas las cuentas: el worker enumera los espacios y fija la cuenta al ejecutar el trabajo de cada
+espacio.
 
 ### Política de una tabla nueva
 

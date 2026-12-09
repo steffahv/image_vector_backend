@@ -64,7 +64,8 @@ class Document(UUIDPrimaryKey, Timestamps, Base):
             name="dimensions_positive_finite",
         ),
         CheckConstraint(
-            "status = 'draft' OR current_revision IS NOT NULL",
+            # A never-saved document has no revision; it may still be trashed and restored.
+            "status IN ('draft', 'trash') OR current_revision IS NOT NULL",
             name="current_revision_required",
         ),
         # Library listing: by workspace, status and last change; and by folder.

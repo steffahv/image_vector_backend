@@ -20,6 +20,7 @@ One file per use case, imported here so other code imports from `app.storage.ser
 
 from app.storage.service.downloads import SignedDownload, sign_downloads
 from app.storage.service.file_checks import ExpectedFile, FileRejected
+from app.storage.service.forget import delete_document_saves, mark_unreferenced
 from app.storage.service.maintenance import (
     delete_unused_objects,
     expire_uploads_and_reservations,

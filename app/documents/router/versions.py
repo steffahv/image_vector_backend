@@ -3,9 +3,8 @@ import uuid
 from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import JSONResponse
 
-from app.core.not_implemented import not_implemented
 from app.documents import service
-from app.documents.router.responses import MINE, OWN, Db, SignedIn, not_found
+from app.documents.router.responses import MINE, Db, SignedIn, not_found
 from app.documents.router.saves import CONFLICT
 from app.documents.schemas import (
     VersionCreate,
@@ -22,10 +21,14 @@ router = APIRouter(prefix="/documents")
     "/{document_id}/versions",
     response_model=list[VersionResponse],
     summary="List the versions of a document",
-    responses=OWN,
+    description="Newest first.",
+    responses=MINE,
 )
-def list_versions(document_id: uuid.UUID, current: SignedIn) -> list[VersionResponse]:
-    not_implemented()
+def list_versions(document_id: uuid.UUID, current: SignedIn, db: Db) -> list[VersionResponse]:
+    try:
+        return service.list_versions(db, current.account_id, document_id)
+    except service.DocumentNotFound:
+        raise not_found() from None
 
 
 @router.post(
@@ -33,13 +36,33 @@ def list_versions(document_id: uuid.UUID, current: SignedIn) -> list[VersionResp
     status_code=status.HTTP_201_CREATED,
     response_model=VersionResponse,
     summary="Keep the current revision as a version",
-    description="Past the plan's limit, the oldest unprotected versions are dropped.",
-    responses=OWN,
+    description=(
+        "`automatic` keeps at most one every 10 minutes and none if this revision is already "
+        "kept: the existing version is answered instead. Past the plan's limit, the oldest "
+        "unprotected versions are dropped."
+    ),
+    responses=MINE
+    | {
+        status.HTTP_409_CONFLICT: {"description": "The document was never saved."},
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {"description": "Not automatic or manual."},
+    },
 )
 def create_version(
-    document_id: uuid.UUID, body: VersionCreate, current: SignedIn
+    document_id: uuid.UUID, body: VersionCreate, current: SignedIn, db: Db
 ) -> VersionResponse:
-    not_implemented()
+    try:
+        return service.create_version(db, current.account_id, document_id, body)
+    except service.DocumentNotFound:
+        raise not_found() from None
+    except service.SourceNotAllowed:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="The editor keeps only automatic and manual versions.",
+        ) from None
+    except service.NothingToKeep:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, detail="The document was never saved."
+        ) from None
 
 
 @router.post(
