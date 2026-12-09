@@ -22,6 +22,11 @@ class InsufficientStorage(Exception):
     """The files would pass the workspace's limit."""
 
 
+def read_quota(db: Session, workspace_id: uuid.UUID) -> WorkspaceQuota | None:
+    """The workspace's quota as it is now, without locking it (only to show it)."""
+    return db.get(WorkspaceQuota, workspace_id, populate_existing=True)
+
+
 def lock_quota(db: Session, workspace_id: uuid.UUID) -> WorkspaceQuota:
     quota = db.scalar(
         select(WorkspaceQuota).where(WorkspaceQuota.workspace_id == workspace_id).with_for_update()

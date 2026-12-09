@@ -43,16 +43,7 @@ from app.storage.service.objects import (
     store_upload,
     uploaded_objects,
 )
-from app.storage.service.profile_photos import (
-    PHOTO_MAX_BYTES,
-    PhotoNotSupported,
-    PhotoTooBig,
-    PhotoTooLarge,
-    delete_profile_photo,
-    sign_profile_photo,
-    store_profile_photo,
-)
-from app.storage.service.quota import InsufficientStorage, QuotaMissing, lock_quota
+from app.storage.service.quota import InsufficientStorage, QuotaMissing, lock_quota, read_quota
 from app.storage.service.saves import (
     NewSave,
     PlannedUpload,
@@ -100,6 +91,7 @@ __all__ = [
     "get_save",
     "has_open_uploads",
     "lock_quota",
+    "read_quota",
     "lock_ready_objects",
     "mark_referenced",
     "open_save",
