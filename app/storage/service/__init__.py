@@ -43,7 +43,7 @@ from app.storage.service.objects import (
     store_upload,
     uploaded_objects,
 )
-from app.storage.service.quota import InsufficientStorage, QuotaMissing, lock_quota
+from app.storage.service.quota import InsufficientStorage, QuotaMissing, lock_quota, read_quota
 from app.storage.service.saves import (
     NewSave,
     PlannedUpload,
@@ -86,6 +86,7 @@ __all__ = [
     "get_save",
     "has_open_uploads",
     "lock_quota",
+    "read_quota",
     "lock_ready_objects",
     "mark_referenced",
     "open_save",

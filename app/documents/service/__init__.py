@@ -77,8 +77,11 @@ from app.documents.service.versions import (
     prune_versions,
     restore_version,
 )
+from app.documents.service.workspaces import DEFAULT_STORAGE_BYTES, find_personal_workspace
 
 __all__ = [
+    "DEFAULT_STORAGE_BYTES",
+    "find_personal_workspace",
     "purge_trash",
     "ExpiryInThePast",
     "NothingToShare",

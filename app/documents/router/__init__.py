@@ -9,9 +9,6 @@ What goes here:
 - share_links.py: share links, and reading a shared document without an account (VEC-43).
 - responses.py: error responses and the signed-in dependency shared by these routes.
 
-The contracts are published before the logic (they answer 501), so the editor can be built
-against Swagger in parallel.
-
 Rules:
 - Receive the request, validate it with schemas/ and call service/. Nothing else.
 - No database queries and no business rules here.

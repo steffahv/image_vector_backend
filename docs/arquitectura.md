@@ -160,6 +160,8 @@ Todo vive en `documents/service/`, un archivo por tema:
 - **`workspaces.py`**: el espacio personal de la cuenta. Nadie lo crea al iniciar sesión, así que lo crea el
   primer documento o carpeta, con su cupo. El tamaño del cupo es fijo hasta que los planes definan límites
   reales (VEC-40).
+  `GET /storage/quota` (VEC-52) muestra ese cupo: límite, usado (puede pasar el límite si se bajó de plan) y
+  apartado por guardados en curso. Una cuenta sin espacio todavía recibe el cupo que tendrá, sin nada usado.
 - **`library.py`**: listar (lo último cambiado primero, por páginas con cursor; sin `status` muestra borradores
   y activos), buscar por nombre, crear, renombrar, mover, duplicar, mandar a la papelera y sacar de ella.
   Duplicar crea la revisión 1 del nuevo documento con **los mismos archivos**: no ocupa más espacio hasta que
