@@ -12,6 +12,7 @@ One file per use case:
 - sign_in.py: proven identity -> user, account and session.
 - users.py: find or create the auth user once its email is proven.
 - sessions.py: start, find, rotate and end sessions (one, or all of a user's).
+- profile.py: change the name and the photo (VEC-53).
 - current_user.py: `get_current_user` and `CurrentUser`.
 - cookies.py: the session cookie and the Google round-trip cookie.
 - email_delivery.py: sending links (console in development until a provider is chosen).
@@ -47,11 +48,23 @@ from app.auth.service.google import (
     GoogleProfile,
     get_google_client,
 )
+from app.auth.service.profile import (
+    NoUploadedPhoto,
+    photo_download,
+    remove_photo,
+    set_photo,
+    update_name,
+)
 from app.auth.service.sessions import sign_out, sign_out_everywhere
 from app.auth.service.sign_in import SignedIn, sign_in_with_email_link, sign_in_with_google
 from app.auth.service.tokens import TOKEN_PATTERN
 
 __all__ = [
+    "NoUploadedPhoto",
+    "photo_download",
+    "remove_photo",
+    "set_photo",
+    "update_name",
     "GOOGLE_CALLBACK_PATH",
     "GOOGLE_COOKIE",
     "SESSION_COOKIE",

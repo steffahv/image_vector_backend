@@ -15,6 +15,7 @@ One file per use case, imported here so other code imports from `app.storage.ser
 - objects.py: turning a checked upload into a stored file, reusing images, locking files.
 - downloads.py: signed downloads of stored files (opening a document, VEC-42).
 - maintenance.py: the cleanup the jobs queue runs (VEC-36).
+- profile_photos.py: each user's profile photo (VEC-53).
 """
 
 from app.storage.service.downloads import SignedDownload, sign_downloads
@@ -41,6 +42,15 @@ from app.storage.service.objects import (
     store_upload,
     uploaded_objects,
 )
+from app.storage.service.profile_photos import (
+    PHOTO_MAX_BYTES,
+    PhotoNotSupported,
+    PhotoTooBig,
+    PhotoTooLarge,
+    delete_profile_photo,
+    sign_profile_photo,
+    store_profile_photo,
+)
 from app.storage.service.quota import InsufficientStorage, QuotaMissing, lock_quota
 from app.storage.service.saves import (
     NewSave,
@@ -57,6 +67,13 @@ from app.storage.service.saves import (
 )
 
 __all__ = [
+    "PHOTO_MAX_BYTES",
+    "PhotoNotSupported",
+    "PhotoTooBig",
+    "PhotoTooLarge",
+    "delete_profile_photo",
+    "sign_profile_photo",
+    "store_profile_photo",
     "MAX_SIGNED_URL_TTL",
     "ExpectedFile",
     "FileRejected",

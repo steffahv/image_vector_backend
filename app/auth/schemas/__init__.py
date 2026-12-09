@@ -6,6 +6,7 @@ Never return password hashes or tokens: the session token only travels in its co
 One file per topic:
 - email_link.py: asking for a sign-in link and previewing who it is for.
 - session.py: exchanging a link for a session, and the signed-in user.
+- profile.py: changing the name (VEC-53).
 """
 
 from app.auth.schemas.email_link import (
@@ -14,6 +15,7 @@ from app.auth.schemas.email_link import (
     EmailLinkResponse,
     EmailLinkToken,
 )
+from app.auth.schemas.profile import ProfileUpdate
 from app.auth.schemas.session import CurrentUserResponse, SessionCreate
 
 __all__ = [
@@ -22,5 +24,6 @@ __all__ = [
     "EmailLinkPreviewResponse",
     "EmailLinkResponse",
     "EmailLinkToken",
+    "ProfileUpdate",
     "SessionCreate",
 ]

@@ -217,6 +217,23 @@ o, si está en otro subdominio, `SESSION_COOKIE_DOMAIN` debe ser el dominio padr
 (`from app.auth.service import get_current_user`). Devuelve el usuario y su cuenta, y deja la sesión de la
 base actuando por esa cuenta (`set_current_account`), así la seguridad por fila filtra todo lo demás.
 
+## Perfil: nombre y foto (VEC-53)
+
+Rutas bajo `/api/v1/auth/profile`, con sesión: `PATCH` cambia el nombre (1 a 80 caracteres, sin espacios
+al borde), `PUT /image` sube la foto, `DELETE /image` la quita y `GET /image` la muestra. Las tres primeras
+responden la persona tal como queda, con el mismo formato que `GET /sessions/current`.
+
+- La foto llega como cuerpo crudo y se lee por partes, cortando al pasar de 2 MB (413). El tipo se lee de
+  los bytes: solo PNG, JPEG y WebP (415). Hasta 4096 px por lado (422): pocos megas comprimidos pueden
+  esconder una imagen enorme que cada navegador tendría que descomprimir. Nada que se rechace llega al bucket.
+- Se guarda en `profiles/<user_id>` (`storage/service/profile_photos.py`), fuera del cupo de los espacios.
+  La clave sale del id, nunca de lo que mandó la persona.
+- El bucket es privado: `image_url` apunta a `GET /image?v=…`, que redirige a una URL firmada de 10 minutos.
+  La `v` cambia con cada foto, así el navegador no muestra una vieja. Se reconoce por la ruta, no por el
+  dominio, así una foto sigue siendo nuestra aunque la API cambie de dominio.
+- Una foto que vino de Google es una URL suya: subir otra la reemplaza y quitarla solo la olvida. Volver a
+  entrar con Google no la trae de vuelta, porque su foto solo se usa la primera vez.
+
 ## Referencias
 
 - `Arquitectura_VectorEdit` y `Modelo_relacional_VectorEdit` (adjuntos en Jira, Epic VEC-28).
