@@ -62,7 +62,7 @@ Future objects get the right privileges:
 as_role(db, MIGRATOR_ROLE)
 db.execute(text("CREATE TABLE platform.privileges_probe (id int)"))
 db.execute(text("RESET ROLE"))
-assert not _has_privilege(db, AGENT_ROLE, "platform.privileges_probe", "INSERT")
+assert not has_privilege(db, AGENT_ROLE, "platform.privileges_probe", "INSERT")
 ```
 
 ## Checklist for a new table with account data
@@ -76,6 +76,6 @@ assert not _has_privilege(db, AGENT_ROLE, "platform.privileges_probe", "INSERT")
 
 ## Reuse
 
-`as_role` lives in `tests/conftest.py`; `two_accounts`, `_visible_account_ids` and `_has_privilege` live in
-`tests/test_database_security.py`. When a second test file needs them, move them to `tests/conftest.py` or
+`as_role`, `two_accounts` and `has_privilege` live in `tests/conftest.py`; `_visible_account_ids` lives in
+`tests/test_database_security.py`. When a second test file needs a helper, move it to `tests/conftest.py` or
 `tests/factories.py` instead of copying them. Build rows with `tests/factories.py`.
