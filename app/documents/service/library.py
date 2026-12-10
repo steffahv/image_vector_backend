@@ -6,18 +6,20 @@ The trash only marks a document: it stays whole (revisions, versions, files) for
 """
 
 import uuid
+from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import Select, and_, func, or_, select
+from sqlalchemy import Select, and_, func, or_, select, tuple_
 from sqlalchemy.orm import Session
 
-from app.documents.models import Document, DocumentStatus
+from app.documents.models import Document, DocumentRevision, DocumentStatus
 from app.documents.schemas import (
     DocumentCreate,
     DocumentDuplicate,
     DocumentPage,
     DocumentResponse,
     DocumentUpdate,
+    SignedFile,
 )
 from app.documents.schemas.document import NAME_MAX_LENGTH
 from app.documents.service.access import lock_document, lock_quota, own_document_workspace
@@ -25,6 +27,7 @@ from app.documents.service.folders import own_folder
 from app.documents.service.revisions import publish_revision, revision_files
 from app.documents.service.workspaces import find_personal_workspace, personal_workspace
 from app.storage import service as storage
+from app.storage.models import ObjectStatus, StoredObject
 
 COPY_SUFFIX = " (copia)"
 CURSOR_SEPARATOR = "|"
@@ -40,6 +43,7 @@ class DocumentUnavailable(Exception):
 
 def list_documents(
     db: Session,
+    store: storage.ObjectStore | None,
     account_id: uuid.UUID,
     *,
     status: DocumentStatus | None,
@@ -62,9 +66,58 @@ def list_documents(
     if q:
         query = query.where(Document.name.icontains(q, autoescape=True))
     documents = db.scalars(_page(query, after, limit)).all()
-    items = [_response(document) for document in documents[:limit]]
+    shown = documents[:limit]
+    thumbnails = _thumbnails(db, store, workspace_id, shown) if store else {}
+    items = [
+        _response(document).model_copy(update={"thumbnail": thumbnails.get(document.id)})
+        for document in shown
+    ]
     last = documents[limit - 1] if len(documents) > limit else None
     return DocumentPage(items=items, next_cursor=_cursor(last) if last else None)
+
+
+def _thumbnails(
+    db: Session,
+    store: storage.ObjectStore,
+    workspace_id: uuid.UUID,
+    documents: Sequence[Document],
+) -> dict[uuid.UUID, SignedFile]:
+    """Each document's current thumbnail, signed in one query for the whole page.
+
+    Only ready files are asked for, so one missing thumbnail leaves its card without a picture
+    instead of failing the list.
+    """
+    heads = [(d.id, d.current_revision) for d in documents if d.current_revision is not None]
+    if not heads:
+        return {}
+    rows = db.execute(
+        select(DocumentRevision.document_id, DocumentRevision.thumbnail_object_id)
+        .join(
+            StoredObject,
+            and_(
+                StoredObject.workspace_id == DocumentRevision.workspace_id,
+                StoredObject.id == DocumentRevision.thumbnail_object_id,
+            ),
+        )
+        .where(
+            DocumentRevision.workspace_id == workspace_id,
+            tuple_(DocumentRevision.document_id, DocumentRevision.revision).in_(heads),
+            StoredObject.status == ObjectStatus.READY,
+        )
+    ).all()
+    if not rows:
+        return {}
+    signed = storage.sign_downloads(db, store, workspace_id, {object_id for _, object_id in rows})
+    return {
+        document_id: SignedFile(
+            url=signed[object_id].url,
+            expires_at=signed[object_id].expires_at,
+            sha256=signed[object_id].sha256,
+            size_bytes=signed[object_id].size_bytes,
+            mime_type=signed[object_id].mime_type,
+        )
+        for document_id, object_id in rows
+    }
 
 
 def create_document(db: Session, account_id: uuid.UUID, body: DocumentCreate) -> DocumentResponse:

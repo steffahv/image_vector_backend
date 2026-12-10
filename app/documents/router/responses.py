@@ -38,5 +38,16 @@ def object_store() -> ObjectStore:
 Store = Annotated[ObjectStore, Depends(object_store)]
 
 
+def optional_object_store() -> ObjectStore | None:
+    """For answers that only decorate with files: without storage they go out without them."""
+    try:
+        return get_object_store()
+    except StorageUnavailable:
+        return None
+
+
+MaybeStore = Annotated[ObjectStore | None, Depends(optional_object_store)]
+
+
 def not_found() -> HTTPException:
     return HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found.")
