@@ -299,3 +299,27 @@ def test_another_accounts_folder_cannot_be_used_renamed_or_deleted(api: Api, db:
     assert (
         api.client.post(FOLDERS, json={"name": "x", "parent_id": folder["id"]}).status_code == 404
     )
+
+
+def test_the_list_signs_each_saved_documents_thumbnail(api: Api) -> None:
+    """The library shows each card's picture without opening every document."""
+    draft = _ok(api.client.post(DOCS, json=NEW), 201)
+    draft_saved = Draft.of()
+    api.save(draft_saved)
+
+    items = _ok(api.client.get(DOCS))["items"]
+    thumbnails = {item["id"]: item["thumbnail"] for item in items}
+
+    assert thumbnails[draft["id"]] is None
+    saved = thumbnails[str(api.document.id)]
+    assert api.store.files[api.store.key_of(saved["url"])] == draft_saved.thumbnail
+    assert saved["mime_type"] == "image/png"
+
+
+def test_a_save_without_thumbnail_lists_without_one(api: Api) -> None:
+    draft = Draft.of()
+    draft.thumbnail = None
+    api.save(draft)
+
+    (item,) = _ok(api.client.get(DOCS))["items"]
+    assert item["thumbnail"] is None

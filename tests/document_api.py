@@ -23,7 +23,7 @@ from app.auth.service import CurrentUser, get_current_user
 from app.core.config import get_settings
 from app.core.db import PLATFORM_ROLE, get_db, set_current_account
 from app.documents.models import Account, Document, Workspace
-from app.documents.router.responses import object_store
+from app.documents.router.responses import object_store, optional_object_store
 from app.main import app
 from app.storage.models import WorkspaceQuota
 from tests.conftest import as_role
@@ -159,6 +159,7 @@ def signed_in_api(db: Session) -> Iterator[Api]:
     app.dependency_overrides[get_db] = lambda: db
     app.dependency_overrides[get_current_user] = signed_in
     app.dependency_overrides[object_store] = lambda: store
+    app.dependency_overrides[optional_object_store] = lambda: store
     client = TestClient(
         app, base_url="https://testserver", headers={"Origin": get_settings().frontend_url}
     )

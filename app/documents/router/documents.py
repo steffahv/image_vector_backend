@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 
 from app.documents import service
 from app.documents.models import DocumentStatus
-from app.documents.router.responses import MINE, Db, SignedIn, not_found
+from app.documents.router.responses import MINE, Db, MaybeStore, SignedIn, not_found
 from app.documents.schemas import (
     PAGE_MAX_SIZE,
     SEARCH_MAX_LENGTH,
@@ -29,6 +29,7 @@ router = APIRouter(prefix="/documents")
 def list_documents(
     current: SignedIn,
     db: Db,
+    store: MaybeStore,
     status_: Annotated[DocumentStatus | None, Query(alias="status")] = None,
     folder_id: uuid.UUID | None = None,
     q: Annotated[str | None, Query(max_length=SEARCH_MAX_LENGTH)] = None,
@@ -38,6 +39,7 @@ def list_documents(
     try:
         return service.list_documents(
             db,
+            store,
             current.account_id,
             status=status_,
             folder_id=folder_id,

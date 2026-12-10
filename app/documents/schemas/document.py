@@ -5,6 +5,7 @@ from typing import Annotated
 from pydantic import BaseModel, Field
 
 from app.documents.models import DocumentSource, DocumentStatus
+from app.documents.schemas.content import SignedFile
 
 NAME_MAX_LENGTH = 200
 FORMAT_MAX_LENGTH = 50
@@ -56,6 +57,13 @@ class DocumentResponse(BaseModel):
     deleted_at: datetime | None = Field(description="When it went to the trash.")
     created_at: datetime
     updated_at: datetime
+    thumbnail: SignedFile | None = Field(
+        default=None,
+        description=(
+            "The current revision's thumbnail, signed for 10 minutes. Only in the list; null "
+            "for a draft or a revision saved without one."
+        ),
+    )
 
 
 class DocumentPage(BaseModel):
